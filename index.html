@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Enerark 西安研发元器件库存管理台：分类蓝盒、静电袋物料卡、搜索筛选与 Excel 导入导出。">
+  <meta name="theme-color" content="#079bda">
+  <title>Enerark · 西安研发库存管理台</title>
+  <link rel="icon" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GkZzbmpu5oXk9Wxi4IIcfLuBn1b">
+  <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap">
+  <script src="assets/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --brand:#06a9e6;--brand-dark:#0784c4;--navy:#2e3192;--ink:#15263b;--muted:#65778d;
+      --line:#dce8f1;--soft:#f3f8fc;--panel:#ffffff;--success:#149a77;--warning:#dc8b19;--danger:#db5461;
+      --shadow:0 14px 40px rgba(34,73,108,.09);--radius:18px;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:"Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#f4f8fc;line-height:1.55}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 85% 8%,rgba(6,169,230,.09),transparent 28%),radial-gradient(circle at 8% 38%,rgba(46,49,146,.055),transparent 25%)}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:not-allowed;opacity:.48}
+    a{color:inherit}
+    :focus-visible{outline:3px solid rgba(6,169,230,.28);outline-offset:3px}
+    .svg-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+    .container{width:min(1500px,calc(100% - 48px));margin:auto}
+    .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(18px);border-bottom:1px solid rgba(210,226,237,.85)}
+    .topbar-inner{height:82px;display:flex;align-items:center;gap:24px}
+    .brand{display:flex;align-items:center;gap:16px;min-width:260px}
+    .brand img{width:176px;height:54px;object-fit:contain}
+    .brand-divider{width:1px;height:30px;background:var(--line)}
+    .brand-label{font-size:12px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+    .topbar-spacer{flex:1}
+    .save-state{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}
+    .save-dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px rgba(20,154,119,.1)}
+    .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;min-height:42px;padding:9px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;transition:.18s ease;white-space:nowrap}
+    .btn:hover{border-color:#9dd6ed;background:#f5fcff;transform:translateY(-1px)}
+    .btn-primary{background:linear-gradient(135deg,var(--brand),#078bd1);border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(6,169,230,.2)}
+    .btn-primary:hover{background:linear-gradient(135deg,#079bd8,#087fc2);border-color:transparent}
+    .btn-dark{background:var(--navy);color:#fff;border-color:var(--navy)}
+    .btn-danger{background:#fff4f5;color:var(--danger);border-color:#f3cbd0}
+    .btn-ghost{background:transparent;border-color:transparent}
+    .btn-small{min-height:34px;padding:6px 11px;font-size:12px;border-radius:9px}
+    .btn-icon{width:40px;padding:0}
+    .hero{padding:52px 0 30px;display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--brand-dark);font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px}
+    .eyebrow::before{content:"";width:26px;height:2px;background:var(--brand)}
+    h1{font-size:clamp(30px,3.4vw,48px);line-height:1.18;letter-spacing:-.035em;margin:0 0 16px;font-weight:800}
+    .hero p{margin:0;color:var(--muted);font-size:16px;max-width:660px}
+    .hero-actions{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+    .hero-visual{position:relative;min-height:250px;border-radius:28px;overflow:hidden;background:linear-gradient(145deg,#252c83,#303aa0 55%,#078fc9);box-shadow:0 24px 50px rgba(46,49,146,.18);display:flex;align-items:center;justify-content:center}
+    .hero-visual::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(to bottom right,#000,transparent 80%)}
+    .hero-visual::after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-100px;top:-100px;box-shadow:0 0 0 36px rgba(255,255,255,.025),0 0 0 72px rgba(255,255,255,.02)}
+    .hero-scene{position:relative;width:330px;height:205px;z-index:1}
+    .hero-crate{position:absolute;left:34px;right:34px;bottom:20px;height:116px;border-radius:12px 12px 24px 24px;background:linear-gradient(145deg,#16bdf0,#047ec4);border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 -16px 25px rgba(0,48,124,.18),0 28px 32px rgba(4,20,70,.28);transform:perspective(600px) rotateX(-3deg)}
+    .hero-crate::before{content:"";position:absolute;left:-8px;right:-8px;top:-17px;height:30px;border-radius:10px;background:linear-gradient(#42cef5,#0aa2df);border:1px solid rgba(255,255,255,.4);box-shadow:0 7px 10px rgba(0,50,110,.2)}
+    .hero-crate::after{content:"ENERARK  ·  R&D";position:absolute;left:50%;top:42px;transform:translateX(-50%);padding:7px 18px;border:1px solid rgba(255,255,255,.4);border-radius:7px;color:#fff;font-size:12px;font-weight:700;letter-spacing:.12em;white-space:nowrap}
+    .hero-bag{position:absolute;top:21px;width:88px;height:130px;border-radius:7px 7px 14px 14px;background:linear-gradient(125deg,rgba(255,255,255,.94),rgba(188,210,224,.86) 48%,rgba(241,249,252,.94));border:1px solid rgba(255,255,255,.8);box-shadow:0 12px 20px rgba(3,24,68,.24);padding:26px 9px 9px;color:#20364c}
+    .hero-bag::before{content:"";position:absolute;left:0;right:0;top:12px;height:5px;border-top:2px solid rgba(71,100,118,.4);border-bottom:1px solid rgba(71,100,118,.25)}
+    .hero-bag::after{content:"";display:block;height:52px;border-radius:6px;background:linear-gradient(145deg,#f8fcff,#dcecf4);border:1px dashed #9bb4c4}
+    .hero-bag span{position:absolute;top:34px;left:15px;right:15px;z-index:1;text-align:center;font-size:11px;font-weight:700;color:var(--navy)}
+    .hero-bag.one{left:65px;transform:rotate(-9deg)}
+    .hero-bag.two{left:126px;top:8px;z-index:2}
+    .hero-bag.three{right:60px;transform:rotate(9deg)}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+    .metric{background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;align-items:center;gap:15px;box-shadow:0 6px 20px rgba(32,71,102,.045)}
+    .metric-icon{width:44px;height:44px;border-radius:13px;background:#eaf8fe;color:var(--brand-dark);display:grid;place-items:center}
+    .metric:nth-child(2) .metric-icon{background:#efefff;color:var(--navy)}
+    .metric:nth-child(3) .metric-icon{background:#eaf8f3;color:var(--success)}
+    .metric:nth-child(4) .metric-icon{background:#fff2f3;color:var(--danger)}
+    .metric-value{font-size:25px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+    .metric-label{font-size:12px;color:var(--muted);margin-top:4px}
+    .workspace{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start;padding-bottom:50px}
+    .toolbar{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(34,73,108,.05);flex-wrap:wrap}
+    .search-wrap{position:relative;flex:1;min-width:240px}
+    .search-wrap .svg-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#7890a5}
+    .search-input{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#f7fafc;padding:0 42px;color:var(--ink);outline:none;transition:.18s}
+    .search-input:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(6,169,230,.09)}
+    .search-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);width:32px;height:32px;border-radius:8px}
+    .select,.threshold-input{height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:0 11px;outline:none}
+    .select:focus,.threshold-input:focus{border-color:var(--brand)}
+    .threshold{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
+    .threshold-input{width:62px;text-align:center}
+    .sidebar{position:sticky;top:104px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 8px 24px rgba(34,73,108,.045)}
+    .sidebar-head{padding:17px 17px 12px;display:flex;justify-content:space-between;align-items:center}
+    .sidebar-title{font-size:13px;font-weight:700}
+    .sidebar-count{font-size:11px;color:var(--muted)}
+    .category-list{padding:0 9px 12px;max-height:calc(100vh - 180px);overflow:auto}
+    .category-btn{width:100%;border:0;background:transparent;border-radius:10px;padding:10px 11px;display:flex;align-items:center;gap:9px;color:#52677d;text-align:left;font-size:13px;margin:2px 0;transition:.15s}
+    .category-btn:hover{background:#f0f8fc;color:var(--brand-dark)}
+    .category-btn.active{background:linear-gradient(135deg,#e7f7fe,#edf1ff);color:var(--navy);font-weight:700}
+    .category-btn .cat-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .category-btn .cat-count{font-size:11px;background:#edf3f7;border-radius:20px;padding:1px 7px;color:#6b7f93}
+    .category-btn.active .cat-count{background:#fff;color:var(--brand-dark)}
+    .mobile-category{display:none;width:100%}
+    .content{min-width:0}
+    .content-head{display:flex;align-items:center;gap:16px;margin:2px 2px 16px}
+    .content-title{font-size:20px;font-weight:800;margin:0}
+    .result-meta{font-size:12px;color:var(--muted);margin-top:3px}
+    .content-head-spacer{flex:1}
+    .view-toggle{display:flex;background:#eaf1f6;border-radius:10px;padding:3px}
+    .view-btn{border:0;background:transparent;border-radius:8px;padding:7px 10px;color:var(--muted);display:flex;align-items:center;gap:6px;font-size:12px}
+    .view-btn.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(40,65,85,.09);font-weight:700}
+    .box-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:17px}
+    .storage-card{position:relative;text-align:left;border:1px solid #dbe8f0;background:rgba(255,255,255,.96);border-radius:18px;padding:0;overflow:hidden;min-height:276px;box-shadow:0 7px 20px rgba(31,68,97,.055);transition:transform .2s,box-shadow .2s,border-color .2s;color:var(--ink)}
+    .storage-card:hover{transform:translateY(-4px);border-color:#8bd3ee;box-shadow:0 16px 32px rgba(28,89,126,.12)}
+    .crate-zone{height:106px;position:relative;background:linear-gradient(180deg,#f0f9fe,#e8f4fb);display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .crate-zone::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#d6e8f2}
+    .crate{position:relative;width:130px;height:63px;margin-top:20px;border-radius:7px 7px 13px 13px;background:linear-gradient(145deg,#16b9eb,#0784ca);box-shadow:inset -10px -9px 15px rgba(0,62,139,.15),0 13px 17px rgba(6,119,179,.2);transition:transform .2s}
+    .storage-card:hover .crate{transform:translateY(-2px) rotate(-1deg)}
+    .crate::before{content:"";position:absolute;left:-5px;right:-5px;top:-11px;height:18px;border-radius:6px;background:linear-gradient(#43c8ef,#0b9cd8);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 6px rgba(0,84,139,.15)}
+    .crate::after{content:"";position:absolute;width:45px;height:12px;border:2px solid rgba(255,255,255,.55);border-radius:4px;left:50%;top:20px;transform:translateX(-50%)}
+    .crate-label{position:absolute;z-index:1;left:6px;right:6px;bottom:7px;text-align:center;color:rgba(255,255,255,.96);font-size:9px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .box-order{position:absolute;top:12px;left:14px;font-size:10px;font-weight:700;color:#87a2b6;letter-spacing:.08em}
+    .box-arrow{position:absolute;top:11px;right:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--brand-dark);box-shadow:0 4px 12px rgba(40,90,120,.08)}
+    .storage-body{padding:15px 16px 14px}
+    .storage-category{font-size:10px;color:var(--brand-dark);font-weight:700;letter-spacing:.04em;margin-bottom:4px}
+    .storage-name{font-size:16px;font-weight:800;line-height:1.35;margin:0 0 11px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+    .box-chips{display:flex;gap:6px;overflow:hidden;height:27px;margin-bottom:13px}
+    .mini-chip{min-width:0;flex:1;max-width:50%;padding:4px 7px;background:#f0f5f8;border:1px solid #e1eaf0;border-radius:6px;font-size:9px;color:#60778b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .storage-foot{border-top:1px dashed #dce7ee;padding-top:11px;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+    .storage-foot strong{color:var(--ink);font-size:13px}
+    .stock-summary{margin-left:auto;display:flex;gap:4px}
+    .stock-dot{width:7px;height:7px;border-radius:50%}
+    .stock-dot.ok{background:var(--success)}.stock-dot.low{background:var(--warning)}.stock-dot.out{background:var(--danger)}.stock-dot.unknown{background:#a6b4c0}
+    .empty-state{grid-column:1/-1;text-align:center;background:#fff;border:1px dashed #c8dce9;border-radius:18px;padding:65px 20px;color:var(--muted)}
+    .empty-icon{width:66px;height:66px;border-radius:20px;background:#edf7fc;color:var(--brand);display:grid;place-items:center;margin:0 auto 16px}
+    .empty-icon .svg-icon{width:32px;height:32px}
+    .empty-title{font-size:17px;font-weight:700;color:var(--ink);margin-bottom:5px}
+    .table-shell{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
+    .inventory-table{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}
+    .inventory-table th{position:sticky;top:0;background:#f2f7fb;color:#597086;text-align:left;font-size:11px;font-weight:700;letter-spacing:.03em;padding:13px 15px;border-bottom:1px solid var(--line);z-index:1}
+    .inventory-table td{padding:13px 15px;border-bottom:1px solid #edf2f6;vertical-align:middle}
+    .inventory-table tr:hover td{background:#f8fcfe}
+    .model-link{border:0;background:transparent;padding:0;text-align:left;color:var(--navy);font-weight:700;max-width:270px}
+    .model-link:hover{text-decoration:underline}
+    .cell-sub{font-size:11px;color:var(--muted);margin-top:3px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:600;white-space:nowrap}
+    .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+    .badge-ok{background:#eaf7f2;color:#128363}.badge-low{background:#fff5e6;color:#b67512}.badge-out{background:#fff0f2;color:#c94654}.badge-unknown{background:#eef2f5;color:#6d7f8d}
+    .qty{font-weight:800;font-variant-numeric:tabular-nums}
+    .pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;color:var(--muted);font-size:12px}
+    .footer{border-top:1px solid var(--line);padding:24px 0 32px;color:var(--muted);font-size:12px}
+    .footer-inner{display:flex;align-items:center;gap:14px}
+    .footer img{width:38px;height:38px;object-fit:contain}
+    .footer-note{flex:1}
+    .modal{position:fixed;inset:0;z-index:100;background:rgba(13,28,47,.56);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn .18s ease}
+    .modal-higher{z-index:120}.modal-highest{z-index:140}
+    .modal-dialog{background:#f7fafc;border:1px solid rgba(255,255,255,.55);border-radius:22px;width:min(1120px,100%);max-height:calc(100vh - 48px);overflow:hidden;box-shadow:0 30px 90px rgba(6,24,44,.28);animation:zoomIn .22s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+    .modal-dialog.medium{width:min(680px,100%)}.modal-dialog.small{width:min(480px,100%)}
+    .modal-header{display:flex;align-items:center;gap:14px;padding:20px 24px;border-bottom:1px solid var(--line);background:#fff}
+    .modal-header-icon{width:44px;height:44px;border-radius:13px;background:#e9f8fe;color:var(--brand-dark);display:grid;place-items:center;flex:0 0 auto}
+    .modal-title{font-size:19px;font-weight:800;margin:0;line-height:1.35}
+    .modal-subtitle{font-size:12px;color:var(--muted);margin-top:3px}
+    .modal-header-spacer{flex:1}
+    .close-btn{border:0;background:#f0f4f7;color:#587087;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto}
+    .close-btn:hover{background:#e5edf2;color:var(--ink)}
+    .modal-body{padding:22px 24px;overflow:auto}
+    .modal-footer{padding:15px 24px;border-top:1px solid var(--line);background:#fff;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+    .box-modal-hero{background:linear-gradient(135deg,#293189,#0c96cd);color:#fff;padding:22px 24px;display:flex;align-items:center;gap:20px}
+    .box-modal-hero .modal-title{font-size:23px}
+    .box-modal-hero .modal-subtitle{color:rgba(255,255,255,.7)}
+    .box-modal-hero .close-btn{background:rgba(255,255,255,.13);color:#fff}
+    .box-modal-icon{width:72px;height:58px;border-radius:7px 7px 12px 12px;background:linear-gradient(145deg,#2ac5f1,#0584ca);position:relative;box-shadow:0 12px 20px rgba(0,24,72,.25);flex:0 0 auto}
+    .box-modal-icon::before{content:"";position:absolute;left:-4px;right:-4px;top:-8px;height:14px;border-radius:5px;background:#43cef2}
+    .box-modal-stats{margin-left:auto;display:flex;gap:24px;text-align:right}
+    .box-modal-stat strong{font-size:22px;display:block}.box-modal-stat span{font-size:11px;color:rgba(255,255,255,.65)}
+    .bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:15px}
+    .bag-card{position:relative;border:1px solid #33414d;border-radius:9px 9px 15px 15px;background:linear-gradient(125deg,#202b35 0%,#080d12 44%,#18232c 72%,#05090d 100%);min-height:208px;padding:30px 12px 12px;text-align:left;color:var(--ink);box-shadow:inset 0 0 20px rgba(255,255,255,.035),0 7px 15px rgba(12,25,35,.2);transition:.18s;overflow:hidden}
+    .bag-card::before{content:"";position:absolute;left:0;right:0;top:12px;height:7px;border-top:2px solid rgba(174,196,211,.38);border-bottom:1px solid rgba(174,196,211,.22);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+    .bag-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.09) 43%,transparent 58%)}
+    .bag-card:hover{transform:translateY(-4px) scale(1.015);box-shadow:inset 0 0 20px rgba(255,255,255,.06),0 14px 24px rgba(10,28,42,.32);border-color:#65b8da}
+    .bag-static{position:absolute;top:29px;right:10px;color:#a9bfce;z-index:1}
+    .bag-label{position:relative;z-index:1;background:linear-gradient(145deg,#fff,#edf5f9);border:1px solid rgba(143,169,184,.45);border-radius:8px;padding:12px 11px;min-height:112px;box-shadow:0 3px 8px rgba(41,66,79,.06)}
+    .bag-category{font-size:9px;color:var(--brand-dark);font-weight:700;margin-bottom:5px}
+    .bag-model{font-size:13px;font-weight:800;line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .bag-spec{font-size:10px;color:var(--muted);margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .bag-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+    .bag-quantity{font-size:11px;color:#4c6376}.bag-quantity strong{color:var(--navy);font-size:15px;margin-right:3px}
+    .bag-card.out .bag-label{border-top:3px solid var(--danger)}.bag-card.low .bag-label{border-top:3px solid var(--warning)}.bag-card.ok .bag-label{border-top:3px solid var(--success)}.bag-card.unknown .bag-label{border-top:3px solid #94a6b4}
+    .item-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:26px}
+    .item-bag-wrap{background:linear-gradient(145deg,#e6f2f8,#f6fafc);border:1px solid var(--line);border-radius:18px;display:flex;align-items:center;justify-content:center;padding:24px;min-height:400px}
+    .item-bag{width:235px;min-height:305px;border-radius:12px 12px 24px 24px;border:1px solid #35434f;background:linear-gradient(125deg,#1d2933,#05090d 42%,#18242d 68%,#030609);box-shadow:inset 0 0 35px rgba(255,255,255,.045),0 22px 30px rgba(10,25,36,.3);padding:48px 20px 20px;position:relative}
+    .item-bag::before{content:"";position:absolute;left:0;right:0;top:20px;height:12px;border-top:3px solid rgba(174,196,211,.38);border-bottom:2px solid rgba(174,196,211,.24);box-shadow:0 3px 0 rgba(0,0,0,.4)}
+    .item-bag .bag-label{padding:20px 16px;min-height:185px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+    .item-bag .bag-model{font-size:18px;-webkit-line-clamp:4}
+    .item-bag .bag-spec{font-size:12px}
+    .item-brand{text-align:center;font-size:9px;font-weight:700;letter-spacing:.18em;color:#607f91;margin-top:16px}
+    .detail-title{font-size:22px;font-weight:800;margin:0 0 5px;word-break:break-word}
+    .detail-group{color:var(--muted);font-size:12px;margin-bottom:16px}
+    .detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    .quantity-panel{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin-bottom:16px}
+    .quantity-panel-label{font-size:12px;color:var(--muted)}
+    .quantity-panel-value{font-size:25px;font-weight:800;color:var(--navy);min-width:70px;text-align:center;font-variant-numeric:tabular-nums}
+    .qty-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#f7fafc;color:var(--brand-dark);display:grid;place-items:center}
+    .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .detail-cell{background:#fff;border:1px solid #e3edf3;border-radius:10px;padding:10px 12px;min-width:0}
+    .detail-cell.wide{grid-column:1/-1}
+    .detail-key{font-size:10px;color:#7b8fa1;margin-bottom:3px}.detail-value{font-size:12px;font-weight:500;word-break:break-word;white-space:pre-wrap}
+    .detail-link{display:inline-flex;align-items:center;gap:6px;color:var(--brand-dark);font-weight:800;text-decoration:none}.detail-link:hover{text-decoration:underline}.detail-link .svg-icon{width:16px;height:16px}
+    .source-note{margin-top:13px;color:#8a9aa8;font-size:10px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .form-field{display:flex;flex-direction:column;gap:6px;min-width:0}.form-field.wide{grid-column:1/-1}
+    .form-label{font-size:12px;font-weight:600;color:#4f6479}.required{color:var(--danger)}
+    .form-input,.form-textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;color:var(--ink);outline:none}
+    .form-input:focus,.form-textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(6,169,230,.08)}
+    .form-textarea{min-height:76px;resize:vertical}
+    .form-help{font-size:10px;color:var(--muted)}
+    .form-error{color:var(--danger);font-size:12px;min-height:18px;margin:10px 0 0}
+    .drop-zone{border:2px dashed #b9d9e9;background:#f4fbfe;border-radius:16px;padding:32px 20px;text-align:center;transition:.18s;cursor:pointer}
+    .drop-zone:hover,.drop-zone.dragging{border-color:var(--brand);background:#eaf8fe}
+    .drop-icon{width:58px;height:58px;border-radius:18px;background:#fff;color:var(--brand);display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 6px 18px rgba(30,100,130,.08)}
+    .drop-icon .svg-icon{width:28px;height:28px}
+    .drop-title{font-weight:700;margin-bottom:5px}.drop-sub{font-size:11px;color:var(--muted)}
+    .import-options{display:flex;gap:12px;margin-top:16px}
+    .radio-card{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;display:flex;gap:9px;cursor:pointer}
+    .radio-card:has(input:checked){border-color:var(--brand);background:#f0faff}
+    .radio-card input{accent-color:var(--brand);margin-top:4px}
+    .radio-title{font-size:13px;font-weight:700}.radio-desc{font-size:10px;color:var(--muted);margin-top:2px}
+    .import-preview{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+    .preview-title{font-size:13px;font-weight:700;margin-bottom:8px}
+    .preview-stats{display:flex;gap:18px;font-size:12px;color:var(--muted);flex-wrap:wrap}.preview-stats strong{color:var(--navy)}
+    .preview-warning{margin-top:8px;font-size:11px;color:var(--warning)}
+    .guide-section{margin-bottom:20px}.guide-section:last-child{margin-bottom:0}
+    .guide-heading{font-size:14px;font-weight:800;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+    .guide-heading span{width:24px;height:24px;border-radius:8px;background:#e8f7fd;color:var(--brand-dark);display:grid;place-items:center;font-size:11px}
+    .guide-text{font-size:12px;color:var(--muted);margin:0;padding-left:32px}
+    .guide-text ol,.guide-text ul{margin:5px 0;padding-left:20px}.guide-text li{margin:5px 0}
+    .guide-callout{margin:14px 0 0 32px;background:#fff8e9;border:1px solid #f2dfb7;border-radius:10px;padding:10px 12px;color:#8a661f;font-size:11px}
+    .confirm-text{color:var(--muted);font-size:13px;margin:0;white-space:pre-line}
+    .toast-stack{position:fixed;right:24px;bottom:24px;z-index:200;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+    .toast{background:#172c43;color:#fff;border-radius:12px;padding:12px 16px;box-shadow:0 12px 30px rgba(8,25,42,.24);display:flex;align-items:center;gap:9px;font-size:13px;max-width:360px;animation:toastIn .22s ease}
+    .toast.success{background:#127b61}.toast.error{background:#b83e4b}.toast.warning{background:#a76a13}
+    .loading{position:fixed;inset:0;z-index:180;background:rgba(12,28,45,.35);display:grid;place-items:center;backdrop-filter:blur(3px)}
+    .loading-card{background:#fff;border-radius:16px;padding:24px 30px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);font-size:13px;font-weight:600}
+    .spinner{width:24px;height:24px;border:3px solid #d7eef8;border-top-color:var(--brand);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes zoomIn{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:none}}@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:1100px){.save-state{display:none}.hero{grid-template-columns:1fr .72fr;gap:28px}.workspace{grid-template-columns:200px minmax(0,1fr)}.threshold{display:none}.box-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+    @media(max-width:820px){.container{width:min(100% - 28px,1500px)}.topbar-inner{height:70px;gap:10px}.brand{min-width:0}.brand img{width:142px;height:46px}.brand-divider,.brand-label{display:none}.topbar .btn{padding:8px 10px;min-height:38px}.topbar .btn .btn-text{display:none}.hero{padding-top:32px;grid-template-columns:1fr}.hero-visual{display:none}.metrics{grid-template-columns:repeat(2,1fr)}.workspace{display:block}.sidebar{display:none}.mobile-category{display:block;margin-bottom:14px}.toolbar{margin-bottom:14px}.content-head{margin-top:18px}.item-layout{grid-template-columns:1fr}.item-bag-wrap{min-height:330px}.box-modal-stats{gap:12px}.modal{padding:12px}.modal-dialog{max-height:calc(100vh - 24px)}}
+    @media(max-width:540px){.container{width:calc(100% - 20px)}.topbar-inner{gap:6px}.brand img{width:118px}.topbar .btn{min-width:36px;padding:7px}.topbar .svg-icon{width:18px}.hero{padding:26px 4px 22px}.hero p{font-size:14px}h1{font-size:30px}.metrics{gap:9px}.metric{padding:13px 12px;gap:10px}.metric-icon{width:36px;height:36px;border-radius:10px}.metric-value{font-size:20px}.metric-label{font-size:10px}.toolbar{padding:11px;gap:8px}.search-wrap{min-width:100%}.toolbar .select{flex:1;min-width:120px}.toolbar .btn-primary{flex:1}.box-grid{grid-template-columns:1fr}.content-title{font-size:18px}.view-btn span{display:none}.modal-header,.modal-body,.modal-footer{padding-left:16px;padding-right:16px}.box-modal-hero{padding:18px 16px;gap:12px}.box-modal-icon{width:54px;height:47px}.box-modal-stats{display:none}.bag-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bag-card{min-height:195px;padding-left:9px;padding-right:9px}.form-grid{grid-template-columns:1fr}.form-field.wide{grid-column:auto}.detail-grid{grid-template-columns:1fr}.detail-cell.wide{grid-column:auto}.import-options{flex-direction:column}.footer-inner{align-items:flex-start}.footer-note{font-size:10px}.toast-stack{left:12px;right:12px;bottom:12px}.toast{max-width:none}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M5 15v4h14v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M5 19h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 7 8 4 8-4v10l-8 4-8-4V7Zm8 4v10"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="18" r=".8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l3.5-.8L19 7.7 16.3 5 4.8 16.5 4 20Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 13v6H5V6h6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3v.2"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 7M4 10V4m0 6h6"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 3h12l1 18H5L6 3Z"/><path d="M6 7h12M8 11h8m-7 3h6"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h4M9 13h6m-6 4h6"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q71ebCCK7oIzWmxy1e4cax77nBh" alt="Enerark Wireless Power Technology">
+        <span class="brand-divider"></span><span class="brand-label">西安研发 · 库存管理台</span>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="save-state"><span class="save-dot"></span><span id="saveStatus">数据已保存在本机</span></div>
+      <button class="btn" data-action="template" title="下载 Excel 填写模板"><svg class="svg-icon"><use href="#i-file"/></svg><span class="btn-text">下载模板</span></button>
+      <button class="btn" data-action="import"><svg class="svg-icon"><use href="#i-upload"/></svg><span class="btn-text">导入 Excel</span></button>
+      <button class="btn btn-primary" data-action="export"><svg class="svg-icon"><use href="#i-download"/></svg><span class="btn-text">导出 Excel</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Enerark · Xi'an R&D Inventory</div>
+        <h1>每一枚元器件，<br>都有自己的位置。</h1>
+        <p>按类别打开蓝色物料盒，再点击静电袋查看完整参数。支持库存维护、快速检索与 Excel 数据流转，让研发领料和盘点更直观。</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-action="start"><svg class="svg-icon"><use href="#i-box"/></svg>进入物料仓</button>
+          <button class="btn" data-action="guide"><svg class="svg-icon"><use href="#i-info"/></svg>使用与部署指南</button>
+          <button class="btn btn-ghost" data-action="reset" title="清除当前浏览器中保存的全部库存"><svg class="svg-icon"><use href="#i-reset"/></svg>清空本机数据</button>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-scene">
+          <div class="hero-bag one"><span>RESISTOR<br>0603</span></div>
+          <div class="hero-bag two"><span>CAPACITOR<br>0805</span></div>
+          <div class="hero-bag three"><span>STM32<br>LQFP</span></div>
+          <div class="hero-crate"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics" id="metrics" aria-label="库存统计"></section>
+
+    <section class="workspace" id="workspace">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg class="svg-icon"><use href="#i-search"/></svg>
+          <input class="search-input" id="searchInput" type="search" placeholder="搜索厂家型号、产品名称、立创编号、规格或备注…" autocomplete="off">
+          <button class="search-clear" id="searchClear" data-action="clear-search" title="清空搜索" hidden><svg class="svg-icon"><use href="#i-close"/></svg></button>
+        </div>
+        <select class="select" id="stockFilter" aria-label="库存状态筛选">
+          <option value="all">全部库存状态</option><option value="ok">库存充足</option><option value="low">低库存</option><option value="out">缺货</option><option value="unknown">数量待登记</option>
+        </select>
+        <label class="threshold">低库存 ≤ <input class="threshold-input" id="thresholdInput" type="number" min="0" step="1" value="10" aria-label="低库存阈值"></label>
+        <select class="select" id="sortSelect" aria-label="排序方式">
+          <option value="smart">按分类排序</option><option value="model">按型号排序</option><option value="qtyDesc">数量从多到少</option><option value="qtyAsc">数量从少到多</option>
+        </select>
+        <button class="btn btn-primary" data-action="add"><svg class="svg-icon"><use href="#i-plus"/></svg>新增物料</button>
+      </div>
+
+      <select class="select mobile-category" id="mobileCategory" aria-label="选择库存类别"></select>
+      <aside class="sidebar">
+        <div class="sidebar-head"><span class="sidebar-title">库存类别</span><span class="sidebar-count" id="categoryTotal"></span></div>
+        <div class="category-list" id="categoryList"></div>
+      </aside>
+
+      <div class="content">
+        <div class="content-head">
+          <div><h2 class="content-title" id="contentTitle">全部物料蓝盒</h2><div class="result-meta" id="resultMeta"></div></div>
+          <div class="content-head-spacer"></div>
+          <button class="btn btn-small" data-action="clear-filters" id="clearFilters" hidden><svg class="svg-icon"><use href="#i-reset"/></svg>清除筛选</button>
+          <div class="view-toggle" aria-label="视图切换">
+            <button class="view-btn active" data-view="boxes"><svg class="svg-icon"><use href="#i-grid"/></svg><span>蓝盒视图</span></button>
+            <button class="view-btn" data-view="list"><svg class="svg-icon"><use href="#i-list"/></svg><span>物料列表</span></button>
+          </div>
+        </div>
+        <div class="box-grid" id="boxGrid"></div>
+        <div id="listView" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GkZzbmpu5oXk9Wxi4IIcfLuBn1b" alt="Enerark">
+      <div class="footer-note"><strong>Enerark Wireless Power Technology</strong><br>西安研发元器件库存管理台 · 静态网页，无需后端服务</div>
+      <span>Excel 备份 · 本机保存 · GitHub Pages</span>
+    </div>
+  </footer>
+
+  <div class="modal" id="boxModal" hidden role="dialog" aria-modal="true" aria-labelledby="boxModalTitle">
+    <div class="modal-dialog">
+      <div class="box-modal-hero">
+        <div class="box-modal-icon"></div>
+        <div><h2 class="modal-title" id="boxModalTitle"></h2><div class="modal-subtitle" id="boxModalSubtitle"></div></div>
+        <div class="box-modal-stats" id="boxModalStats"></div>
+        <button class="close-btn" data-close="boxModal" aria-label="关闭"><svg class="svg-icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="modal-body"><div class="bag-grid" id="bagGrid"></div></div>
+    </div>
+  </div>
+
+  <div class="modal modal-higher" id="itemModal" hidden role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-header-icon"><svg class="svg-icon"><use href="#i-bag"/></svg></div>
+        <div><h2 class="modal-title" id="itemModalTitle">物料详情</h2><div class="modal-subtitle">静电袋物料档案 · 点击数量按钮可快速调整</div></div>
+        <div class="modal-header-spacer"></div><button class="close-btn" data-close="itemModal" aria-label="关闭"><svg class="svg-icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="modal-body" id="itemDetail"></div>
+    </div>
+  </div>
+
+  <div class="modal modal-highest" id="editorModal" hidden role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="modal-dialog medium">
+      <div class="modal-header"><div class="modal-header-icon"><svg class="svg-icon"><use href="#i-edit"/></svg></div><h2 class="modal-title" id="editorTitle">新增物料</h2><div class="modal-header-spacer"></div><button class="close-btn" data-close="editorModal" aria-label="关闭"><svg class="svg-icon"><use href="#i-close"/></svg></button></div>
+      <form id="editorForm">
+        <div class="modal-body">
+          <input type="hidden" id="editId">
+          <div class="form-grid">
+            <label class="form-field"><span class="form-label">库存类别 <span class="required">*</span></span><input class="form-input" id="fieldCategory" list="categoryOptions" required placeholder="例如：贴片电容0603"></label>
+            <label class="form-field"><span class="form-label">蓝盒分类 <span class="required">*</span></span><input class="form-input" id="fieldGroup" list="groupOptions" required placeholder="例如：贴片电容0603"></label>
+            <label class="form-field"><span class="form-label">产品名称</span><input class="form-input" id="fieldName" placeholder="例如：贴片电容"></label>
+            <label class="form-field"><span class="form-label">厂家型号 / 规格 <span class="required">*</span></span><input class="form-input" id="fieldModel" required placeholder="物料的唯一识别信息"></label>
+            <label class="form-field"><span class="form-label">封装</span><input class="form-input" id="fieldPackage" placeholder="例如：0603、SOT-23"></label>
+            <label class="form-field"><span class="form-label">库存数量</span><input class="form-input" id="fieldQuantity" type="number" min="0" step="any" placeholder="留空表示待登记"></label>
+            <label class="form-field wide"><span class="form-label">规格参数</span><input class="form-input" id="fieldSpec" placeholder="例如：容值 100nF · 额定电压 50V"></label>
+            <label class="form-field"><span class="form-label">立创编号</span><input class="form-input" id="fieldLcsc" placeholder="例如：C14665"></label>
+            <label class="form-field"><span class="form-label">采购链接</span><input class="form-input" id="fieldLink" type="url" placeholder="https://…"></label>
+            <label class="form-field wide"><span class="form-label">备注 / 品牌 / 存放说明</span><textarea class="form-textarea" id="fieldRemark" placeholder="可填写品牌、位置、领用说明等"></textarea></label>
+          </div>
+          <datalist id="categoryOptions"></datalist><datalist id="groupOptions"></datalist>
+          <p class="form-error" id="formError" role="alert"></p>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn" data-close="editorModal">取消</button><button type="submit" class="btn btn-primary"><svg class="svg-icon"><use href="#i-check"/></svg>保存物料</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal modal-highest" id="importModal" hidden role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="modal-dialog medium">
+      <div class="modal-header"><div class="modal-header-icon"><svg class="svg-icon"><use href="#i-upload"/></svg></div><div><h2 class="modal-title" id="importTitle">导入 Excel 库存</h2><div class="modal-subtitle">支持本页导出的文件、填写模板及原始多工作表库存簿</div></div><div class="modal-header-spacer"></div><button class="close-btn" data-close="importModal" aria-label="关闭"><svg class="svg-icon"><use href="#i-close"/></svg></button></div>
+      <div class="modal-body">
+        <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="选择或拖入 Excel 文件">
+          <div class="drop-icon"><svg class="svg-icon"><use href="#i-file"/></svg></div>
+          <div class="drop-title">点击选择，或将 Excel 文件拖到这里</div><div class="drop-sub">支持 .xlsx / .xls / .csv，文件只在当前浏览器中解析，不会上传服务器</div>
+          <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
+        </div>
+        <div class="import-options">
+          <label class="radio-card"><input type="radio" name="importMode" value="merge" checked><span><span class="radio-title">合并到当前库存</span><span class="radio-desc">同分类、同型号记录更新；新物料追加</span></span></label>
+          <label class="radio-card"><input type="radio" name="importMode" value="replace"><span><span class="radio-title">替换当前库存</span><span class="radio-desc">清空本页现有记录，使用文件中的数据</span></span></label>
+        </div>
+        <div class="import-preview" id="importPreview" hidden></div>
+      </div>
+      <div class="modal-footer"><button class="btn" data-close="importModal">取消</button><button class="btn btn-primary" id="confirmImport" data-action="confirm-import" disabled><svg class="svg-icon"><use href="#i-check"/></svg>确认导入</button></div>
+    </div>
+  </div>
+
+  <div class="modal modal-higher" id="guideModal" hidden role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-dialog medium">
+      <div class="modal-header"><div class="modal-header-icon"><svg class="svg-icon"><use href="#i-info"/></svg></div><h2 class="modal-title" id="guideTitle">使用与部署指南</h2><div class="modal-header-spacer"></div><button class="close-btn" data-close="guideModal" aria-label="关闭"><svg class="svg-icon"><use href="#i-close"/></svg></button></div>
+      <div class="modal-body">
+        <section class="guide-section"><h3 class="guide-heading"><span>01</span>查看与维护</h3><div class="guide-text"><ul><li>点击蓝盒打开一个分类，再点击任意静电袋查看完整参数。</li><li>“新增物料”可录入资料；详情页可编辑、删除或按数量快捷增减。</li><li>低库存阈值可在工具栏调整，数量空白或非数字会单独标为“待登记”。</li></ul></div></section>
+        <section class="guide-section"><h3 class="guide-heading"><span>02</span>Excel 工作流</h3><div class="guide-text"><ol><li>首次使用可“下载模板”，按列填写后导入。</li><li>日常修改会保存在当前浏览器；请定期“导出 Excel”备份。</li><li>换电脑或浏览器时，先导出旧数据，再在新环境导入即可。</li></ol></div></section>
+        <section class="guide-section"><h3 class="guide-heading"><span>03</span>部署到 GitHub Pages</h3><div class="guide-text"><ol><li>在 GitHub 新建仓库，将 <strong>index.html</strong> 上传到仓库根目录。</li><li>打开仓库 Settings → Pages，在 Build and deployment 中选择 Deploy from a branch。</li><li>Branch 选择 main / (root)，保存后等待 GitHub 发布。</li></ol><div class="guide-callout">这是纯静态网页，修改默认只保存在当前浏览器，并不会自动同步到 GitHub 或其他同事。多人协作时请用 Excel 文件传递变更；若需实时共享库存，应另接数据库与权限系统。</div></div></section>
+        <section class="guide-section"><h3 class="guide-heading"><span>04</span>数据清空</h3><div class="guide-text">“清空本机数据”会删除当前浏览器中保存的全部库存，页面恢复到首次打开时的空白状态。此操作无法撤销，请先导出 Excel 备份。</div></section>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" data-close="guideModal">知道了</button></div>
+    </div>
+  </div>
+
+  <div class="modal modal-highest" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog small"><div class="modal-header"><div class="modal-header-icon"><svg class="svg-icon"><use href="#i-alert"/></svg></div><h2 class="modal-title" id="confirmTitle">确认操作</h2><div class="modal-header-spacer"></div><button class="close-btn" data-close="confirmModal" aria-label="关闭"><svg class="svg-icon"><use href="#i-close"/></svg></button></div><div class="modal-body"><p class="confirm-text" id="confirmText"></p></div><div class="modal-footer"><button class="btn" data-close="confirmModal">取消</button><button class="btn btn-danger" id="confirmAction">确认</button></div></div>
+  </div>
+
+  <div class="loading" id="loading" hidden><div class="loading-card"><span class="spinner"></span><span id="loadingText">正在解析 Excel…</span></div></div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+  'use strict';
+  const INITIAL_RECORDS = [];
+  const STORAGE_KEY = 'enerark.inventory.records.v1';
+  const SETTINGS_KEY = 'enerark.inventory.settings.v1';
+  const LOGO_URL = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q71ebCCK7oIzWmxy1e4cax77nBh';
+  const $ = id => document.getElementById(id);
+  const nf = new Intl.NumberFormat('zh-CN');
+  const categoryOrder = [...new Set(INITIAL_RECORDS.map(r => r.category))];
+  let settings = loadSettings();
+  let records = loadRecords();
+  let filters = {query:'',category:'all',stock:'all',sort:'smart'};
+  let currentView = 'boxes';
+  let currentPage = 1;
+  let selectedBoxKey = '';
+  let importCandidate = null;
+  let confirmCallback = null;
+
+  function icon(name){return `<svg class="svg-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`}
+  function e(value){return String(value ?? '').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+  function txt(value){if(value===null||value===undefined)return '';if(typeof value==='number'&&Number.isInteger(value))return String(value);return String(value).replace(/\u00a0/g,' ').trim()}
+  function meaningful(value){return !['','无','·','-'].includes(txt(value))}
+  function fmt(value){return nf.format(value)}
+  function clone(value){return JSON.parse(JSON.stringify(value))}
+  function normaliseRecord(r,index=0){
+    const quantity = typeof r.quantity==='number'&&Number.isFinite(r.quantity)?r.quantity:null;
+    return {id:txt(r.id)||`record-${Date.now()}-${index}`,category:txt(r.category)||'未分类',group:txt(r.group)||txt(r.category)||'未分类',name:txt(r.name)||txt(r.group)||'未命名物料',model:txt(r.model)||'未命名型号',package:txt(r.package),spec:txt(r.spec),quantity,quantityRaw:txt(r.quantityRaw ?? (quantity===null?'':quantity)),lcsc:txt(r.lcsc),remark:txt(r.remark),link:safeUrl(r.link),details:r.details&&typeof r.details==='object'?r.details:{},sourceSheet:txt(r.sourceSheet),sourceRow:r.sourceRow??''};
+  }
+  function loadRecords(){
+    try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));if(Array.isArray(saved)&&saved.length)return saved.map(normaliseRecord)}catch(err){console.warn('读取本地库存失败',err)}
+    return clone(INITIAL_RECORDS).map(normaliseRecord);
+  }
+  function loadSettings(){
+    try{const value=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(value&&Number.isFinite(value.lowThreshold))return {lowThreshold:Math.max(0,value.lowThreshold)}}catch(err){}
+    return {lowThreshold:10};
+  }
+  function saveRecords(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records));$('saveStatus').textContent='已自动保存 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});return true}
+    catch(err){toast('浏览器存储空间不足，请立即导出 Excel 备份','error');return false}
+  }
+  function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(err){}}
+  function safeUrl(value){const url=txt(value);return /^https?:\/\//i.test(url)?url:''}
+  function statusOf(record){
+    if(record.quantity===null)return 'unknown';
+    if(record.quantity===0)return 'out';
+    if(record.quantity<=settings.lowThreshold)return 'low';
+    return 'ok';
+  }
+  function statusLabel(status){return {ok:'库存充足',low:'低库存',out:'缺货',unknown:'待登记'}[status]}
+  function groupKey(record){return `${record.category}|||${record.group}`}
+  function parseGroupKey(key){const [category,group]=key.split('|||');return {category,group}}
+  function quantityText(record){return record.quantity!==null?fmt(record.quantity):(record.quantityRaw||'未登记')}
+  function sumQuantity(list){return list.reduce((sum,r)=>sum+(r.quantity??0),0)}
+  function searchable(record){return [record.model,record.name,record.category,record.group,record.package,record.spec,record.lcsc,record.remark,...Object.values(record.details||{})].join(' ').toLowerCase()}
+  function filteredRecords(){
+    const query=filters.query.trim().toLowerCase();
+    let list=records.filter(r=>(filters.category==='all'||r.category===filters.category)&&(filters.stock==='all'||statusOf(r)===filters.stock)&&(!query||searchable(r).includes(query)));
+    const catRank=r=>{const i=categoryOrder.indexOf(r.category);return i<0?999:i};
+    list.sort((a,b)=>{
+      if(filters.sort==='model')return a.model.localeCompare(b.model,'zh-CN',{numeric:true});
+      if(filters.sort==='qtyDesc')return (b.quantity??-Infinity)-(a.quantity??-Infinity)||a.model.localeCompare(b.model,'zh-CN',{numeric:true});
+      if(filters.sort==='qtyAsc')return (a.quantity??Infinity)-(b.quantity??Infinity)||a.model.localeCompare(b.model,'zh-CN',{numeric:true});
+      return catRank(a)-catRank(b)||a.group.localeCompare(b.group,'zh-CN',{numeric:true})||a.model.localeCompare(b.model,'zh-CN',{numeric:true});
+    });
+    return list;
+  }
+  function renderAll(){renderMetrics();renderCategories();renderContent();renderDatalists()}
+  function renderMetrics(){
+    const groups=new Set(records.map(groupKey)).size;
+    const out=records.filter(r=>statusOf(r)==='out').length;
+    const low=records.filter(r=>statusOf(r)==='low').length;
+    const metrics=[['bag',fmt(records.length),'物料档案'], ['box',fmt(groups),'分类蓝盒'], ['database',fmt(sumQuantity(records)),'已登记库存总数'], ['alert',fmt(out+low),`缺货 ${out} · 低库存 ${low}`]];
+    $('metrics').innerHTML=metrics.map(([ic,value,label])=>`<div class="metric"><div class="metric-icon">${icon(ic)}</div><div><div class="metric-value">${value}</div><div class="metric-label">${e(label)}</div></div></div>`).join('');
+  }
+  function renderCategories(){
+    const cats=[...new Set(records.map(r=>r.category))].sort((a,b)=>{const ai=categoryOrder.indexOf(a),bi=categoryOrder.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,'zh-CN')});
+    if(filters.category!=='all'&&!cats.includes(filters.category))filters.category='all';
+    $('categoryTotal').textContent=`${cats.length} 类`;
+    const allCount=records.length;
+    $('categoryList').innerHTML=[`<button class="category-btn ${filters.category==='all'?'active':''}" data-category="all">${icon('grid')}<span class="cat-name">全部类别</span><span class="cat-count">${allCount}</span></button>`,...cats.map(cat=>{const count=records.filter(r=>r.category===cat).length;return `<button class="category-btn ${filters.category===cat?'active':''}" data-category="${e(cat)}">${icon('box')}<span class="cat-name">${e(cat)}</span><span class="cat-count">${count}</span></button>`})].join('');
+    $('mobileCategory').innerHTML=`<option value="all">全部类别（${allCount}）</option>`+cats.map(cat=>`<option value="${e(cat)}" ${filters.category===cat?'selected':''}>${e(cat)}（${records.filter(r=>r.category===cat).length}）</option>`).join('');
+  }
+  function renderContent(){
+    const list=filteredRecords();
+    $('contentTitle').textContent=filters.category==='all'?'全部物料蓝盒':filters.category;
+    $('resultMeta').textContent=`匹配 ${list.length} 条物料 · ${new Set(list.map(groupKey)).size} 个蓝盒`;
+    $('searchClear').hidden=!filters.query;
+    $('clearFilters').hidden=!(filters.query||filters.category!=='all'||filters.stock!=='all'||filters.sort!=='smart');
+    document.querySelectorAll('[data-view]').forEach(btn=>btn.classList.toggle('active',btn.dataset.view===currentView));
+    $('boxGrid').hidden=currentView!=='boxes';$('listView').hidden=currentView!=='list';
+    if(currentView==='boxes')renderBoxes(list);else renderList(list);
+  }
+  function emptyState(){
+    if(!records.length)return `<div class="empty-state"><div class="empty-icon">${icon('upload')}</div><div class="empty-title">当前还没有库存数据</div><div>这是一个空白库存管理工具。请导入您自己的 Excel 库存表，数据只会保存在当前浏览器中。</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px"><button class="btn btn-primary" data-action="import">${icon('upload')}导入我的库存表</button><button class="btn" data-action="template">${icon('file')}下载 Excel 模板</button></div></div>`;
+    return `<div class="empty-state"><div class="empty-icon">${icon('search')}</div><div class="empty-title">没有找到匹配的物料</div><div>试试更换关键词、库存状态或类别。</div><button class="btn" style="margin-top:16px" data-action="clear-filters">清除全部筛选</button></div>`;
+  }
+  function renderBoxes(list){
+    if(!list.length){$('boxGrid').innerHTML=emptyState();return}
+    const groups=new Map();
+    list.forEach(r=>{const key=groupKey(r);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)});
+    $('boxGrid').innerHTML=[...groups.entries()].map(([key,items],index)=>{
+      const {category,group}=parseGroupKey(key);const allInBox=records.filter(r=>groupKey(r)===key);
+      const counts={ok:0,low:0,out:0,unknown:0};items.forEach(r=>counts[statusOf(r)]++);
+      const dots=['ok','low','out','unknown'].filter(s=>counts[s]).map(s=>`<span class="stock-dot ${s}" title="${statusLabel(s)} ${counts[s]} 条"></span>`).join('');
+      const chips=items.slice(0,2).map(r=>`<span class="mini-chip">${e(r.model)}</span>`).join('');
+      return `<button class="storage-card" data-box="${e(key)}" aria-label="打开 ${e(group)} 蓝盒">
+        <div class="crate-zone"><span class="box-order">BOX ${String(index+1).padStart(3,'0')}</span><span class="box-arrow">${icon('chevron')}</span><div class="crate"><span class="crate-label" title="${e(group)}">${e(group)}</span></div></div>
+        <div class="storage-body"><div class="storage-category">${e(category)}</div><h3 class="storage-name" title="${e(group)}">${e(group)}</h3><div class="box-chips">${chips}</div>
+        <div class="storage-foot"><span><strong>${items.length}</strong> 种物料</span><span>共 <strong>${fmt(sumQuantity(items))}</strong> 件</span><span class="stock-summary">${dots}</span></div></div></button>`;
+    }).join('');
+  }
+  function renderList(list){
+    if(!list.length){$('listView').innerHTML=emptyState();return}
+    const pageSize=50,pages=Math.ceil(list.length/pageSize);currentPage=Math.min(currentPage,pages);
+    const pageItems=list.slice((currentPage-1)*pageSize,currentPage*pageSize);
+    $('listView').innerHTML=`<div class="table-shell"><table class="inventory-table"><thead><tr><th>厂家型号 / 规格</th><th>所属蓝盒</th><th>参数 / 封装</th><th>数量</th><th>状态</th><th>操作</th></tr></thead><tbody>${pageItems.map(r=>{const status=statusOf(r);return `<tr><td><button class="model-link" data-item="${e(r.id)}">${e(r.model)}</button><div class="cell-sub">${e(r.name)}${r.lcsc?' · '+e(r.lcsc):''}</div></td><td>${e(r.group)}<div class="cell-sub">${e(r.category)}</div></td><td>${e(r.spec||r.package||'—')}<div class="cell-sub">${e(r.package)}</div></td><td><span class="qty">${e(quantityText(r))}</span></td><td><span class="badge badge-${status}">${statusLabel(status)}</span></td><td><button class="btn btn-small" data-edit="${e(r.id)}" title="编辑">${icon('edit')}</button></td></tr>`}).join('')}</tbody></table></div><div class="pagination"><button class="btn btn-small" data-page="prev" ${currentPage===1?'disabled':''}>上一页</button><span>第 ${currentPage} / ${pages} 页 · 每页 50 条</span><button class="btn btn-small" data-page="next" ${currentPage===pages?'disabled':''}>下一页</button></div>`;
+  }
+  function renderDatalists(){
+    $('categoryOptions').innerHTML=[...new Set(records.map(r=>r.category))].map(v=>`<option value="${e(v)}"></option>`).join('');
+    $('groupOptions').innerHTML=[...new Set(records.map(r=>r.group))].map(v=>`<option value="${e(v)}"></option>`).join('');
+  }
+  function openModal(id){$(id).hidden=false;document.body.style.overflow='hidden'}
+  function closeModal(id){$(id).hidden=true;if(!document.querySelector('.modal:not([hidden])'))document.body.style.overflow=''}
+  function openBox(key){
+    selectedBoxKey=key;renderBoxModal();openModal('boxModal');
+  }
+  function renderBoxModal(){
+    const {category,group}=parseGroupKey(selectedBoxKey);const all=records.filter(r=>groupKey(r)===selectedBoxKey);const visible=filteredRecords().filter(r=>groupKey(r)===selectedBoxKey);
+    const items=visible.length?visible:all;
+    $('boxModalTitle').textContent=group;$('boxModalSubtitle').textContent=`${category} · 点击静电袋放大查看物料档案`;
+    $('boxModalStats').innerHTML=`<div class="box-modal-stat"><strong>${items.length}</strong><span>物料种类</span></div><div class="box-modal-stat"><strong>${fmt(sumQuantity(items))}</strong><span>登记总数量</span></div><div class="box-modal-stat"><strong>${all.filter(r=>statusOf(r)==='out').length}</strong><span>缺货</span></div>`;
+    $('bagGrid').innerHTML=items.length?items.map(r=>{const status=statusOf(r);return `<button class="bag-card ${status}" data-item="${e(r.id)}"><span class="bag-static">${icon('bag')}</span><div class="bag-label"><div class="bag-category">${e(r.name)}</div><div class="bag-model">${e(r.model)}</div><div class="bag-spec">${e(r.spec||r.package||'规格参数待补充')}</div></div><div class="bag-bottom"><span class="bag-quantity"><strong>${e(quantityText(r))}</strong>件</span><span class="badge badge-${status}">${statusLabel(status)}</span></div></button>`}).join(''):emptyState();
+  }
+  function openItem(id){const r=records.find(item=>item.id===id);if(!r)return;renderItem(r);openModal('itemModal')}
+  function renderItem(r){
+    const status=statusOf(r);const preferred=['产品名称','厂家型号','型号','名称','规格','封装','容值','工作容值','阻值','电感值','额定电压','电压','反向耐压','钳位电压','功率','工作电流','电流','整流电流','饱和电流','能量','立创编号','暂定购买数量','备注'];
+    const cells=[];const used=new Set();
+    preferred.forEach(key=>{if(meaningful(r.details[key])){cells.push([key,r.details[key]]);used.add(key)}});
+    Object.entries(r.details||{}).forEach(([key,value])=>{if(!used.has(key)&&!['数量'].includes(key)&&meaningful(value))cells.push([key,value])});
+    if(r.spec&&!cells.some(([k])=>k==='规格参数'))cells.unshift(['规格参数',r.spec]);
+    const link=safeUrl(r.link)?`<a class="btn btn-small" href="${e(safeUrl(r.link))}" target="_blank" rel="noopener noreferrer">${icon('link')}打开采购链接</a>`:'';
+    $('itemModalTitle').textContent=r.model;
+    $('itemDetail').innerHTML=`<div class="item-layout"><div class="item-bag-wrap"><div class="item-bag"><div class="bag-label"><div class="bag-category">${e(r.category)} · ${e(r.group)}</div><div class="bag-model">${e(r.model)}</div><div class="bag-spec">${e(r.spec||r.package||'规格参数待补充')}</div></div><div class="item-brand">ENERARK · ANTI-STATIC</div></div></div>
+      <div><h3 class="detail-title">${e(r.model)}</h3><div class="detail-group">${e(r.name)} · ${e(r.group)}</div><div class="detail-actions"><span class="badge badge-${status}">${statusLabel(status)}</span>${link}<button class="btn btn-small" data-edit="${e(r.id)}">${icon('edit')}编辑资料</button><button class="btn btn-small btn-danger" data-delete="${e(r.id)}">${icon('trash')}删除</button></div>
+      <div class="quantity-panel"><span class="quantity-panel-label">当前库存</span><button class="qty-btn" data-qty="-1" data-id="${e(r.id)}" ${r.quantity===null||r.quantity<=0?'disabled':''} aria-label="减少库存">${icon('minus')}</button><span class="quantity-panel-value">${e(quantityText(r))}</span><button class="qty-btn" data-qty="1" data-id="${e(r.id)}" ${r.quantity===null?'disabled':''} aria-label="增加库存">${icon('plus')}</button><span class="quantity-panel-label">件</span></div>
+      <div class="detail-grid">${cells.map(([key,value])=>{const url=key==='链接'?safeUrl(value):'';return `<div class="detail-cell ${['备注','规格参数'].includes(key)?'wide':''}"><div class="detail-key">${e(key)}</div><div class="detail-value">${url?`<a class="detail-link" href="${e(url)}" target="_blank" rel="noopener noreferrer">打开采购页面 ${icon('link')}</a>`:e(value)}</div></div>`}).join('')}</div>
+      <div class="source-note">数据来源：${e(r.sourceSheet||r.category)}${r.sourceRow!==''?' · 原表第 '+e(r.sourceRow)+' 行':''} · 记录 ID：${e(r.id)}</div></div></div>`;
+  }
+  function adjustQuantity(id,delta){const r=records.find(item=>item.id===id);if(!r||r.quantity===null)return;r.quantity=Math.max(0,r.quantity+delta);r.quantityRaw=String(r.quantity);r.details={...r.details,'数量':r.quantity};saveRecords();renderAll();renderItem(r);if(!$('boxModal').hidden)renderBoxModal()}
+  function openEditor(id=''){
+    $('editorForm').reset();$('formError').textContent='';$('editId').value=id;
+    $('editorTitle').textContent=id?'编辑物料':'新增物料';
+    const r=records.find(item=>item.id===id);
+    if(r){$('fieldCategory').value=r.category;$('fieldGroup').value=r.group;$('fieldName').value=r.name;$('fieldModel').value=r.model;$('fieldPackage').value=r.package;$('fieldQuantity').value=r.quantity===null?'':r.quantity;$('fieldSpec').value=r.spec;$('fieldLcsc').value=r.lcsc;$('fieldLink').value=r.link;$('fieldRemark').value=r.remark}
+    else if(filters.category!=='all'){$('fieldCategory').value=filters.category;$('fieldGroup').value=filters.category}
+    openModal('editorModal');setTimeout(()=>$('fieldCategory').focus(),50);
+  }
+  function saveEditor(event){
+    event.preventDefault();const id=$('editId').value;const existing=records.find(r=>r.id===id);
+    const category=$('fieldCategory').value.trim(),group=$('fieldGroup').value.trim(),model=$('fieldModel').value.trim();
+    const quantityValue=$('fieldQuantity').value.trim();
+    if(!category||!group||!model){$('formError').textContent='请完整填写库存类别、蓝盒分类和厂家型号。';return}
+    if(quantityValue&&(!Number.isFinite(Number(quantityValue))||Number(quantityValue)<0)){$('formError').textContent='库存数量应为大于或等于 0 的数字，也可留空。';return}
+    const quantity=quantityValue===''?null:Number(quantityValue);
+    const r={...(existing||{}),id:existing?.id||`custom-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,category,group,name:$('fieldName').value.trim()||group,model,package:$('fieldPackage').value.trim(),spec:$('fieldSpec').value.trim(),quantity,quantityRaw:quantity===null?'':String(quantity),lcsc:$('fieldLcsc').value.trim(),link:safeUrl($('fieldLink').value),remark:$('fieldRemark').value.trim(),details:{...(existing?.details||{})},sourceSheet:existing?.sourceSheet||category,sourceRow:existing?.sourceRow??''};
+    r.details={...r.details,'产品名称':r.name,'厂家型号':r.model,'封装':r.package,'数量':quantity===null?'':quantity,'立创编号':r.lcsc,'备注':r.remark,'链接':r.link};if(r.spec)r.details['规格参数']=r.spec;
+    if(existing)records=records.map(item=>item.id===id?r:item);else records.unshift(r);
+    saveRecords();closeModal('editorModal');renderAll();if(!$('boxModal').hidden)renderBoxModal();if(existing&&!$('itemModal').hidden)renderItem(r);toast(existing?'物料资料已更新':'新物料已加入库存','success');
+  }
+  function showConfirm(title,message,callback){$('confirmTitle').textContent=title;$('confirmText').textContent=message;confirmCallback=callback;openModal('confirmModal')}
+  function deleteRecord(id){const r=records.find(item=>item.id===id);if(!r)return;showConfirm('删除物料',`确定删除“${r.model}”吗？\n此操作只影响当前浏览器，可通过导入备份恢复。`,()=>{records=records.filter(item=>item.id!==id);saveRecords();closeModal('itemModal');if(!$('boxModal').hidden){if(records.some(item=>groupKey(item)===selectedBoxKey))renderBoxModal();else closeModal('boxModal')}renderAll();toast('物料已删除','success')})}
+  function toast(message,type=''){const node=document.createElement('div');node.className=`toast ${type}`;node.innerHTML=`${icon(type==='error'?'alert':'check')}<span>${e(message)}</span>`;$('toastStack').appendChild(node);setTimeout(()=>node.remove(),3500)}
+  function ensureXlsx(){if(window.XLSX)return true;toast('Excel 组件尚未加载，请检查网络后刷新页面','error');return false}
+
+  const EXPORT_HEADERS=['记录ID','类别','盒子分类','产品名称','厂家型号','封装','规格参数','数量','立创编号','备注','链接','详细参数JSON','来源工作表','来源行号'];
+  function recordToRow(r){return [r.id,r.category,r.group,r.name,r.model,r.package,r.spec,r.quantity!==null?r.quantity:r.quantityRaw,r.lcsc,r.remark,r.link,JSON.stringify(r.details||{}),r.sourceSheet,r.sourceRow]}
+  function buildWorkbook(list,template=false){
+    const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet([EXPORT_HEADERS,...list.map(recordToRow)]);
+    ws['!cols']=[{hidden:true},{wch:16},{wch:24},{wch:20},{wch:30},{wch:22},{wch:38},{wch:12},{wch:16},{wch:32},{wch:42},{hidden:true},{hidden:true},{hidden:true}];
+    XLSX.utils.book_append_sheet(wb,ws,'库存明细');
+    if(!template){
+      const map=new Map();list.forEach(r=>{const key=groupKey(r);if(!map.has(key))map.set(key,[]);map.get(key).push(r)});
+      const summary=[['类别','盒子分类','物料种类','已登记数量合计','缺货种数','低库存种数','待登记种数']];map.forEach((items,key)=>{const {category,group}=parseGroupKey(key);summary.push([category,group,items.length,sumQuantity(items),items.filter(r=>statusOf(r)==='out').length,items.filter(r=>statusOf(r)==='low').length,items.filter(r=>statusOf(r)==='unknown').length])});
+      const sum=XLSX.utils.aoa_to_sheet(summary);sum['!cols']=[{wch:18},{wch:26},{wch:12},{wch:18},{wch:12},{wch:14},{wch:14}];XLSX.utils.book_append_sheet(wb,sum,'分类汇总');
+    }
+    const instructions=[['Enerark 库存 Excel 使用说明'],['1. 在“库存明细”中逐行填写，一条记录代表一个静电袋中的物料。'],['2. 类别、盒子分类、厂家型号为建议必填项；数量留空表示待登记，真实零库存请填写 0。'],['3. 记录ID与详细参数JSON用于保留网页内部信息，不建议手工修改；新增物料可留空。'],['4. 导入时可选“合并”或“替换”。合并按类别、蓝盒、型号、封装及立创编号识别同一物料。'],['5. 网页修改保存在当前浏览器，请定期导出 Excel 备份。']];
+    const help=XLSX.utils.aoa_to_sheet(instructions);help['!cols']=[{wch:110}];XLSX.utils.book_append_sheet(wb,help,'填写说明');return wb;
+  }
+  function timestamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`}
+  function exportExcel(){if(!ensureXlsx())return;const wb=buildWorkbook(records);XLSX.writeFile(wb,`Enerark库存_${timestamp()}.xlsx`);toast(`已导出 ${records.length} 条物料记录`,'success')}
+  function downloadTemplate(){if(!ensureXlsx())return;XLSX.writeFile(buildWorkbook([],true),'Enerark库存导入模板.xlsx');toast('Excel 填写模板已下载','success')}
+  function openImport(){importCandidate=null;$('importFile').value='';$('importPreview').hidden=true;$('confirmImport').disabled=true;openModal('importModal')}
+  function isHeader(row){const values=new Set(row.map(txt).filter(Boolean));const models=new Set(['厂家型号','型号','规格','名称','工作容值','容值']);return values.has('数量')&&([...values].some(v=>models.has(v))||values.has('产品名称'))}
+  function combineHeaders(main,sub){return main.map((v,i)=>txt(sub[i])||txt(v))}
+  function parseQuantity(value){if(typeof value==='number'&&Number.isFinite(value))return {quantity:value,quantityRaw:txt(value)};const raw=txt(value);if(/^[-+]?\d+(?:\.\d+)?$/.test(raw))return {quantity:Number(raw),quantityRaw:raw};return {quantity:null,quantityRaw:raw}}
+  function parseStandardRows(rows,sheetName){
+    const headers=rows[0].map(txt);if(!['类别','盒子分类','厂家型号','数量','详细参数JSON'].every(h=>headers.includes(h)))return null;
+    return rows.slice(1).map((row,index)=>{const get=key=>row[headers.indexOf(key)];if(!meaningful(get('厂家型号'))&&!meaningful(get('产品名称')))return null;let details={};try{details=JSON.parse(txt(get('详细参数JSON'))||'{}')}catch(err){}
+      const q=parseQuantity(get('数量'));return normaliseRecord({id:txt(get('记录ID'))||`import-${Date.now()}-${index}`,category:get('类别'),group:get('盒子分类'),name:get('产品名称'),model:get('厂家型号'),package:get('封装'),spec:get('规格参数'),...q,lcsc:get('立创编号'),remark:get('备注'),link:get('链接'),details,sourceSheet:get('来源工作表')||sheetName,sourceRow:get('来源行号')},index)}).filter(Boolean);
+  }
+  function parseOriginalSheet(rows,sheetName,sheetIndex){
+    const result=[];let headers=null,groupFromHeader='';
+    const specPriority=['工作容值','容值','阻值','电感值','额定电压','电压','反向耐压','钳位电压','功率','工作电流','电流','整流电流','饱和电流','能量','暂定购买数量'];
+    const meta=new Set(['序号','产品名称','厂家型号','型号','名称','封装','数量','立创编号','备注','链接']);
+    rows.forEach((row,rowOffset)=>{
+      const rowIndex=rowOffset+1;if(!row.some(meaningful))return;
+      if(isHeader(row)){headers=row.map(txt);const next=rows[rowOffset+1]||[];const nextValues=next.map(txt).filter(Boolean);if(next.length&&!txt(next[0])&&nextValues.length&&!nextValues.includes('数量')&&!next.some(v=>typeof v==='number'))headers=combineHeaders(headers,next);const first=txt(row[0]);groupFromHeader=['厂家型号','型号','规格','名称','工作容值','容值','序号','产品名称'].includes(first)?'':first;return}
+      if(!headers)return;const details={},extras=[];
+      for(let i=0;i<Math.max(row.length,headers.length);i++){const key=headers[i]||'',value=row[i];if(!meaningful(value))continue;if(i===0&&(typeof value==='number'||['序号',groupFromHeader,'香蕉线','鳄鱼夹','射频连接器','射频连接线','薄膜电容'].includes(key)))continue;if(key)details[key]=details[key]?`${details[key]}；${txt(value)}`:txt(value);else extras.push(txt(value))}
+      if(extras.length)details['备注']=`${details['备注']||''}；${extras.join('；')}`.replace(/^；/,'');
+      let model='';for(const key of ['厂家型号','型号','名称','规格','工作容值','容值']){if(meaningful(details[key])){model=details[key];break}}
+      if(!model)model=Object.entries(details).filter(([k])=>!meta.has(k)).map(([,v])=>txt(v)).filter(meaningful).slice(0,4).join(' · ');if(!meaningful(model))return;
+      let group=details['产品名称']||groupFromHeader||sheetName;if(['贴片电容','贴片电阻'].includes(sheetName)&&groupFromHeader)group=`${sheetName} ${groupFromHeader}`;
+      const quantityIndex=headers.indexOf('数量'),q=parseQuantity(quantityIndex>=0?row[quantityIndex]:'');
+      let spec=specPriority.filter(k=>meaningful(details[k])).map(k=>`${k} ${details[k]}`);if(!spec.length)spec=Object.entries(details).filter(([k])=>!meta.has(k)).map(([k,v])=>`${k} ${v}`); 
+      result.push(normaliseRecord({id:`src-${sheetIndex}-${rowIndex}`,category:sheetName,group,name:details['产品名称']||group,model,package:details['封装'],spec:spec.slice(0,4).join(' · '),...q,lcsc:details['立创编号'],remark:details['备注'],link:details['链接'],details,sourceSheet:sheetName,sourceRow:rowIndex},result.length));
+    });return result;
+  }
+  function parseWorkbook(wb){const output=[];wb.SheetNames.forEach((name,index)=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});if(!rows.length)return;const standard=parseStandardRows(rows,name);if(standard){output.push(...standard);return}output.push(...parseOriginalSheet(rows,name,index+1))});return output}
+  async function handleImportFile(file){
+    if(!file||!ensureXlsx())return;if(!/\.(xlsx|xls|csv)$/i.test(file.name)){toast('请选择 .xlsx、.xls 或 .csv 文件','error');return}
+    $('loadingText').textContent='正在解析 Excel…';$('loading').hidden=false;
+    try{const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:'array',cellDates:true});const parsed=parseWorkbook(wb);if(!parsed.length)throw new Error('没有识别到有效物料记录，请使用本页模板或原始库存表。');importCandidate=parsed;
+      const unknown=parsed.filter(r=>r.quantity===null).length;$('importPreview').innerHTML=`<div class="preview-title">${e(file.name)}</div><div class="preview-stats"><span>识别 <strong>${parsed.length}</strong> 条物料</span><span><strong>${new Set(parsed.map(r=>r.category)).size}</strong> 个类别</span><span><strong>${new Set(parsed.map(groupKey)).size}</strong> 个蓝盒</span></div>${unknown?`<div class="preview-warning">其中 ${unknown} 条数量为空或非数字，将标记为“待登记”。</div>`:''}`;$('importPreview').hidden=false;$('confirmImport').disabled=false;toast(`已识别 ${parsed.length} 条物料，请确认导入方式`,'success');
+    }catch(err){importCandidate=null;$('importPreview').hidden=true;$('confirmImport').disabled=true;toast(err.message||'Excel 解析失败','error')}finally{$('loading').hidden=true;$('importFile').value=''}
+  }
+  function confirmImport(){
+    if(!importCandidate)return;const mode=document.querySelector('input[name="importMode"]:checked').value;const count=importCandidate.length;
+    const apply=()=>{
+      if(mode==='replace'){
+        records=importCandidate.map(normaliseRecord);
+      }else{
+        const merged=clone(records),used=new Set();
+        importCandidate.forEach(incoming=>{
+          const incomingId=txt(incoming.id),incomingIdentity=identity(incoming);
+          let index=incomingId?merged.findIndex((r,i)=>!used.has(i)&&r.id===incomingId):-1;
+          if(index<0)index=merged.findIndex((r,i)=>!used.has(i)&&identity(r)===incomingIdentity);
+          if(index>=0){
+            merged[index]={...incoming,id:merged[index].id};used.add(index);
+          }else{
+            let newId=incomingId||`import-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+            while(merged.some(r=>r.id===newId))newId=`import-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+            merged.push({...incoming,id:newId});used.add(merged.length-1);
+          }
+        });
+        records=merged;
+      }
+      saveRecords();closeModal('importModal');closeModal('boxModal');closeModal('itemModal');filters={query:'',category:'all',stock:'all',sort:'smart'};$('searchInput').value='';$('stockFilter').value='all';$('sortSelect').value='smart';currentPage=1;renderAll();toast(`已${mode==='replace'?'替换':'合并'} ${count} 条物料记录`,'success');importCandidate=null;
+    };
+    if(mode==='replace')showConfirm('替换全部库存',`将用文件中的 ${count} 条记录替换当前 ${records.length} 条记录。\n建议先取消并导出当前库存备份。`,apply);else apply();
+  }
+  function identity(r){return [r.category,r.group,r.model,r.package,r.lcsc].map(v=>txt(v).toLowerCase()).join('|')}
+  function uniqueId(base){let id=txt(base)||`import-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;while(records.some(r=>r.id===id))id=`${base||'import'}-${Math.random().toString(36).slice(2,6)}`;return id}
+  function resetFilters(){filters={query:'',category:'all',stock:'all',sort:'smart'};$('searchInput').value='';$('stockFilter').value='all';$('sortSelect').value='smart';currentPage=1;renderAll()}
+  function resetData(){showConfirm('清空本机库存','将永久删除当前浏览器中保存的全部库存数据，且无法撤销。\n建议先导出 Excel 备份。',()=>{records=[];saveRecords();closeModal('boxModal');closeModal('itemModal');resetFilters();toast('本机库存已清空','success')})}
+
+  document.addEventListener('click',event=>{
+    const close=event.target.closest('[data-close]');if(close){closeModal(close.dataset.close);return}
+    const category=event.target.closest('[data-category]');if(category){filters.category=category.dataset.category;currentPage=1;renderAll();return}
+    const view=event.target.closest('[data-view]');if(view){currentView=view.dataset.view;currentPage=1;renderContent();return}
+    const edit=event.target.closest('[data-edit]');if(edit){openEditor(edit.dataset.edit);return}
+    const del=event.target.closest('[data-delete]');if(del){deleteRecord(del.dataset.delete);return}
+    const qty=event.target.closest('[data-qty]');if(qty){adjustQuantity(qty.dataset.id,Number(qty.dataset.qty));return}
+    const item=event.target.closest('[data-item]');if(item){openItem(item.dataset.item);return}
+    const box=event.target.closest('[data-box]');if(box){openBox(box.dataset.box);return}
+    const page=event.target.closest('[data-page]');if(page){currentPage+=page.dataset.page==='next'?1:-1;renderContent();$('workspace').scrollIntoView({behavior:'smooth',block:'start'});return}
+    const action=event.target.closest('[data-action]');if(!action)return;
+    const actions={start:()=>$('workspace').scrollIntoView({behavior:'smooth'}),guide:()=>openModal('guideModal'),import:openImport,export:exportExcel,template:downloadTemplate,add:()=>openEditor(),'clear-search':()=>{filters.query='';$('searchInput').value='';currentPage=1;renderContent()},'clear-filters':resetFilters,reset:resetData,'confirm-import':confirmImport};
+    if(actions[action.dataset.action])actions[action.dataset.action]();
+  });
+  document.querySelectorAll('.modal').forEach(modal=>modal.addEventListener('mousedown',event=>{if(event.target===modal)closeModal(modal.id)}));
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){const open=[...document.querySelectorAll('.modal:not([hidden])')].pop();if(open)closeModal(open.id)}});
+  $('editorForm').addEventListener('submit',saveEditor);
+  $('confirmAction').addEventListener('click',()=>{const callback=confirmCallback;confirmCallback=null;closeModal('confirmModal');if(callback)callback()});
+  $('searchInput').addEventListener('input',event=>{filters.query=event.target.value;currentPage=1;renderContent()});
+  $('stockFilter').addEventListener('change',event=>{filters.stock=event.target.value;currentPage=1;renderAll();if(!$('boxModal').hidden)renderBoxModal()});
+  $('sortSelect').addEventListener('change',event=>{filters.sort=event.target.value;currentPage=1;renderContent()});
+  $('thresholdInput').addEventListener('change',event=>{settings.lowThreshold=Math.max(0,Number(event.target.value)||0);event.target.value=settings.lowThreshold;saveSettings();renderAll();if(!$('boxModal').hidden)renderBoxModal()});
+  $('mobileCategory').addEventListener('change',event=>{filters.category=event.target.value;currentPage=1;renderAll()});
+  $('dropZone').addEventListener('click',()=>$('importFile').click());
+  $('dropZone').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')$('importFile').click()});
+  $('importFile').addEventListener('change',event=>handleImportFile(event.target.files[0]));
+  ['dragenter','dragover'].forEach(type=>$('dropZone').addEventListener(type,event=>{event.preventDefault();$('dropZone').classList.add('dragging')}));
+  ['dragleave','drop'].forEach(type=>$('dropZone').addEventListener(type,event=>{event.preventDefault();$('dropZone').classList.remove('dragging')}));
+  $('dropZone').addEventListener('drop',event=>handleImportFile(event.dataTransfer.files[0]));
+  $('thresholdInput').value=settings.lowThreshold;
+  renderAll();
+  </script>
+</body>
+</html>
